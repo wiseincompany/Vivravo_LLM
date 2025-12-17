@@ -1,0 +1,33 @@
+# Audio Novel Voice-Preserving Summarization System
+# Python 3.8+ required
+
+# Core dependencies
+torch>=2.0.0
+torchaudio>=2.0.0
+transformers>=4.35.0
+accelerate>=0.24.0
+
+# STT (Whisper)
+openai-whisper>=20231117
+# transformers에서 whisper 사용 시 추가로 필요할 수 있음
+
+# TTS (XTTS-v2)
+TTS>=0.20.0
+# XTTS-v2는 Coqui TTS 라이브러리 사용
+
+# LLM (HuggingFace - gogamza/kobart-base-v2)
+# openai>=1.0.0  # Optional: if you want to use OpenAI API instead
+
+# Audio processing
+librosa>=0.10.0
+soundfile>=0.12.0
+scipy>=1.11.0
+
+# Utilities
+python-dotenv>=1.0.0
+numpy>=1.26.0
+tqdm>=4.66.0
+
+# Optional: for better audio format support
+ffmpeg-python>=0.2.0
+

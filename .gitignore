@@ -1,0 +1,111 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv
+
+# Environment Variables
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+*.log
+logs/
+*.log.*
+
+# Outputs and Generated Files
+outputs/
+uploads/
+temp/
+tmp/
+*.wav
+*.mp4
+*.mp3
+*.jpg
+*.png
+*.jpeg
+*.gif
+!examples/*.jpg
+!examples/*.png
+!examples/*.jpeg
+!examples/*.gif
+
+# Models (다운로드된 모델 파일들 - 크기가 클 수 있음)
+models/
+*.bin
+*.safetensors
+*.onnx
+*.pt
+*.pth
+*.ckpt
+!requirements.txt
+
+# HuggingFace Cache
+.cache/
+.huggingface/
+transformers_cache/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb
+
+# pytest
+.pytest_cache/
+.coverage
+htmlcov/
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Pyre type checker
+.pyre/
+
+# Audio Novel Summarizer specific
+audio_novel_summarizer/outputs/
+audio_novel_summarizer/temp/
+audio_novel_summarizer/.env
+
+# Keep example files
+!*.example
+!*_example.txt
+!env_example.txt
+!.env.example
+

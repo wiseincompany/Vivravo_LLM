@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>파일 처리 TTS + 비디오 생성</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .status-bar {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .status-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .status-item {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .status-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 8px;
+        }
+
+        .status-value {
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #667eea;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px 20px;
+            background: white;
+            border: none;
+            border-radius: 10px 10px 0 0;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1em;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: #667eea;
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .tab-btn:not(.active) {
+            background: rgba(255, 255, 255, 0.7);
+            color: #999;
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+            background: #f9f9f9;
+        }
+
+        .upload-area:hover {
+            background: #f0f5ff;
+            border-color: #764ba2;
+        }
+
+        .upload-area.dragover {
+            background: #f0f5ff;
+            border-color: #764ba2;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .upload-text {
+            color: #333;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .upload-hint {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .form-group {
+            margin: 20px 0;
+        }
+
+        label {
+            display: block;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 80px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .spinner {
+            border: 4px solid #f0f0f0;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result {
+            display: none;
+            background: #f9f9f9;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .result.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-title {
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 12px;
+            font-size: 1.2em;
+        }
+
+        .result-item {
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .result-label {
+            color: #666;
+            font-weight: 500;
+        }
+
+        .result-value {
+            color: #667eea;
+            word-break: break-all;
+            font-family: monospace;
+            flex: 1;
+            text-align: right;
+            margin-left: 10px;
+        }
+
+        audio {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .message.show {
+            display: block;
+        }
+
+        .error {
+            background: #fee;
+            border-left: 4px solid #e74c3c;
+            color: #c0392b;
+        }
+
+        .success {
+            background: #f0fdf4;
+            border-left: 4px solid #10b981;
+            color: #059669;
+        }
+
+        .warning {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            color: #92400e;
+        }
+
+        .file-info {
+            background: #f0f5ff;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 0.9em;
+            color: #333;
+        }
+
+        .download-btn {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 10px 20px;
+            background: #10b981;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .download-btn:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+
+        .info-box {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 0.9em;
+            color: #666;
+            border-left: 4px solid #667eea;
+        }
+
+        .info-box strong {
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📁 파일 처리</h1>
+            <p>텍스트 → 오디오 | 이미지 → 비디오</p>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-items">
+                <div class="status-item">
+                    <div class="status-label">서버 상태</div>
+                    <div class="status-value" id="serverStatus">확인 중...</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">TTS 모델</div>
+                    <div class="status-value" id="ttsStatus">확인 중...</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">비디오 생성</div>
+                    <div class="status-value" id="videoStatus">확인 중...</div>
+                </div>
+                <div class="status-item">
+                    <div class="status-label">포트</div>
+                    <div class="status-value">4040</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('text')">📄 텍스트 → 오디오</button>
+            <button class="tab-btn" onclick="switchTab('image')">🖼️ 이미지 → 비디오</button>
+            <button class="tab-btn" onclick="switchTab('webtoon')">📚 웹툰 → 숏츠</button>
+        </div>
+
+        <!-- 텍스트 → 오디오 -->
+        <div id="text-tab" class="tab-content active">
+            <h2>📄 텍스트 파일을 오디오로 변환</h2>
+
+            <div class="form-group">
+                <div class="upload-area" id="textUploadArea">
+                    <div class="upload-icon">📄</div>
+                    <div class="upload-text">클릭하여 파일 선택 또는 드래그 & 드롭</div>
+                    <div class="upload-hint">지원 형식: .txt, .docx, .hwp (한글)</div>
+                </div>
+                <input type="file" id="textFile" accept=".txt,.docx,.doc,.hwp" style="display: none;" />
+                <div class="file-info" id="textFileInfo" style="display: none;"></div>
+            </div>
+
+            <div class="loading" id="textLoading">
+                <div class="spinner"></div>
+                <p>오디오를 생성 중입니다...</p>
+            </div>
+
+            <div id="textMessage"></div>
+
+            <div class="result" id="textResult">
+                <div class="result-title">✅ 오디오 생성 완료!</div>
+                <div class="result-item">
+                    <div class="result-label">상태</div>
+                    <div class="result-value" id="textStatus"></div>
+                </div>
+                <div class="result-item" id="textOriginalLengthItem" style="display: none;">
+                    <div class="result-label">원본 텍스트 길이</div>
+                    <div class="result-value" id="textOriginalLength"></div>
+                </div>
+                <div class="result-item" id="textSummarizedLengthItem" style="display: none;">
+                    <div class="result-label">요약 텍스트 길이</div>
+                    <div class="result-value" id="textSummarizedLength"></div>
+                </div>
+                <div class="result-item" id="textSummaryItem" style="display: none;">
+                    <div class="result-label">요약 내용</div>
+                    <div class="result-value" id="textSummary" style="max-height: 200px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;"></div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">오디오 길이</div>
+                    <div class="result-value" id="textDuration"></div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">파일</div>
+                    <div class="result-value" id="textFilename"></div>
+                </div>
+                <div id="audioPlayer"></div>
+                <a class="download-btn" id="downloadBtn" href="#" download>📥 다운로드</a>
+            </div>
+
+            <div class="info-box">
+                <strong>💡 사용 방법:</strong><br>
+                1. .txt, .docx, 또는 .hwp (한글) 파일을 업로드합니다<br>
+                2. 파일의 텍스트가 자동으로 음성으로 변환됩니다<br>
+                3. 생성된 오디오를 재생하거나 다운로드할 수 있습니다<br>
+                <span style="color: #059669;">✅ HWP (한글) 파일 지원!</span>
+            </div>
+        </div>
+
+        <!-- 이미지 → 비디오 -->
+        <div id="image-tab" class="tab-content">
+            <h2>🖼️ 이미지 파일을 비디오로 변환</h2>
+
+            <div class="form-group">
+                <div class="upload-area" id="imageUploadArea" onclick="document.getElementById('imageFile').click()">
+                    <div class="upload-icon">🖼️</div>
+                    <div class="upload-text">클릭하여 이미지 선택 또는 드래그 & 드롭</div>
+                    <div class="upload-hint">지원 형식: .jpg, .png, .webp</div>
+                </div>
+                <input type="file" id="imageFile" accept=".jpg,.jpeg,.png,.webp" />
+                <div class="file-info" id="imageFileInfo" style="display: none;"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="videoDescription">📝 비디오 설명 (선택사항):</label>
+                <textarea id="videoDescription" placeholder="이미지 기반 비디오의 설명을 입력하세요... (입력하지 않으면 AI가 자동으로 생성합니다)"></textarea>
+                <div style="font-size: 0.85em; color: #666; margin-top: 8px;">
+                    💡 팁: 설명을 입력하지 않으면 OpenAI Vision API가 이미지를 분석하여 스토리에 맞는 프롬프트를 자동 생성합니다
+                </div>
+            </div>
+
+            <div class="loading" id="imageLoading">
+                <div class="spinner"></div>
+                <p>비디오를 생성 중입니다...</p>
+            </div>
+
+            <div id="imageMessage"></div>
+
+            <div class="result" id="imageResult">
+                <div class="result-title">⏳ 비디오 생성 완료</div>
+                <div class="result-item">
+                    <div class="result-label">상태</div>
+                    <div class="result-value" id="videoProcessStatus"></div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">파일명</div>
+                    <div class="result-value" id="videoFilename"></div>
+                </div>
+                <div id="videoPlayer" style="margin-top: 20px;"></div>
+            </div>
+
+            <div class="info-box">
+                <strong>💡 사용 방법:</strong><br>
+                1. 이미지 파일을 업로드합니다<br>
+                2. (선택) 비디오 설명을 입력하거나 비워둡니다<br>
+                3. 서버가 자동으로 비디오를 생성합니다<br>
+                4. 생성 진행 상황을 확인할 수 있습니다<br>
+                <br>
+                <strong>✨ 스마트 기능:</strong><br>
+                • 설명을 입력하지 않으면 <strong>OpenAI Vision API</strong>가 이미지를 자동 분석<br>
+                • 이미지의 콘텐츠, 분위기, 테마를 감지<br>
+                • 스토리에 맞는 동적 비디오 프롬프트 자동 생성<br>
+                • 결과: 더 정교하고 이미지와 어울리는 숏츠 영상<br>
+                <br>
+                <span style="color: #f59e0b;">⚠️ 비디오 생성은 약 5-10분 소요될 수 있습니다</span>
+            </div>
+        </div>
+
+        <!-- 웹툰 → 숏츠 -->
+        <div id="webtoon-tab" class="tab-content">
+            <h2>📚 웹툰 이미지를 숏츠로 변환</h2>
+
+            <div class="form-group">
+                <div class="upload-area" id="webtoonUploadArea" onclick="document.getElementById('webtoonFiles').click()">
+                    <div class="upload-icon">📚</div>
+                    <div class="upload-text">클릭하여 여러 이미지 선택 또는 드래그 & 드롭</div>
+                    <div class="upload-hint">지원 형식: .jpg, .png, .webp (무제한)</div>
+                </div>
+                <input type="file" id="webtoonFiles" accept=".jpg,.jpeg,.png,.webp" multiple />
+                <div class="file-info" id="webtoonFileInfo" style="display: none;"></div>
+                <div id="webtoonThumbnails" style="margin-top: 15px; display: none;">
+                    <strong>선택된 이미지:</strong>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin-top: 10px;" id="thumbnailsContainer"></div>
+                </div>
+            </div>
+
+            <div class="loading" id="webtoonLoading">
+                <div class="spinner"></div>
+                <p>웹툰 분석 및 숏츠 생성 중입니다...</p>
+            </div>
+
+            <div id="webtoonMessage"></div>
+
+            <div class="result" id="webtoonResult">
+                <div class="result-title">✅ 숏츠 생성 완료!</div>
+                <div class="result-item">
+                    <div class="result-label">상태</div>
+                    <div class="result-value" id="webtoonStatus"></div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">처리된 이미지</div>
+                    <div class="result-value" id="webtoonImageCount"></div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">생성된 스토리</div>
+                    <div class="result-value" id="webtoonStory" style="max-height: 150px; overflow-y: auto; font-size: 0.9em; line-height: 1.4;"></div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">대사</div>
+                    <div class="result-value" id="webtoonDialogues" style="max-height: 150px; overflow-y: auto; font-size: 0.9em; line-height: 1.4;"></div>
+                </div>
+                <div id="webtoonVideoPlayer" style="margin-top: 20px;"></div>
+            </div>
+
+            <div class="info-box">
+                <strong>💡 사용 방법:</strong><br>
+                1. 웹툰 이미지 여러 장을 선택합니다 (순서대로)<br>
+                2. 서버가 자동으로 스토리를 분석합니다<br>
+                3. 각 장면별 대사를 생성합니다<br>
+                4. 자막이 있는 숏츠 영상을 생성합니다<br>
+                <br>
+                <strong>✨ AI 기능:</strong><br>
+                • <strong>OpenAI Vision API</strong>로 각 장면 분석<br>
+                • <strong>GPT-4o-mini</strong로 스토리 및 대사 자동 생성<br>
+                • 한국어 자막 자동 렌더링<br>
+                • 각 이미지 3초씩 표시 (총 15초 기준)<br>
+                <br>
+                <span style="color: #059669;">✅ 무제한 업로드 가능 (최적화: 스토리성 높은 이미지 자동 선정)</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 페이지 로드 시 상태 확인
+        window.addEventListener('load', checkServerStatus);
+
+        // 드래그 & 드롭 설정
+        setupDragAndDrop('textUploadArea', 'textFile');
+        setupDragAndDrop('imageUploadArea', 'imageFile');
+        setupDragAndDropMultiple('webtoonUploadArea', 'webtoonFiles');
+
+        // 파일 변경 이벤트
+        document.getElementById('textFile').addEventListener('change', handleTextFileSelect);
+        document.getElementById('imageFile').addEventListener('change', handleImageFileSelect);
+        document.getElementById('webtoonFiles').addEventListener('change', handleWebtoonFilesSelect);
+
+        // 파일 업로드 영역 클릭 이벤트
+        document.getElementById('textUploadArea').addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('textFile').click();
+        });
+        
+        document.getElementById('imageUploadArea').addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('imageFile').click();
+        });
+        
+        document.getElementById('webtoonUploadArea').addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            document.getElementById('webtoonFiles').click();
+        });
+
+        function switchTab(tab) {
+            // 탭 버튼 활성화
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // 탭 콘텐츠 표시
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(`${tab}-tab`).classList.add('active');
+        }
+
+        async function checkServerStatus() {
+            try {
+                const response = await fetch('http://localhost:4040/health');
+                const data = await response.json();
+
+                document.getElementById('serverStatus').textContent = '✅ 정상';
+                document.getElementById('ttsStatus').textContent =
+                    data.models_ready ? '✅ 준비됨' : '⏳ 로딩 중';
+                document.getElementById('videoStatus').textContent =
+                    data.lightricks_configured ? '✅ 준비됨' : '⚠️ 미설정';
+            } catch (error) {
+                document.getElementById('serverStatus').textContent = '❌ 오류';
+                document.getElementById('ttsStatus').textContent = '❌ 연결 실패';
+                document.getElementById('videoStatus').textContent = '❌ 연결 실패';
+            }
+        }
+
+        function setupDragAndDrop(areaId, inputId) {
+            const area = document.getElementById(areaId);
+            const input = document.getElementById(inputId);
+
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                area.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                area.addEventListener(eventName, () => {
+                    area.classList.add('dragover');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                area.addEventListener(eventName, () => {
+                    area.classList.remove('dragover');
+                });
+            });
+
+            area.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                input.files = files;
+
+                if (inputId === 'textFile') {
+                    handleTextFileSelect();
+                } else {
+                    handleImageFileSelect();
+                }
+            });
+        }
+
+        async function handleTextFileSelect() {
+            const file = document.getElementById('textFile').files[0];
+            if (!file) return;
+
+            showFileInfo('text', file);
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            await uploadFile(formData, 'http://localhost:4040/upload-text', 'text');
+        }
+
+        async function handleImageFileSelect() {
+            const file = document.getElementById('imageFile').files[0];
+            if (!file) return;
+
+            showFileInfo('image', file);
+
+            const description = document.getElementById('videoDescription').value;
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('description', description);
+
+            await uploadFile(formData, 'http://localhost:4040/upload-image', 'image');
+        }
+
+        async function uploadFile(formData, url, type) {
+            try {
+                document.getElementById(`${type}Loading`).style.display = 'block';
+                document.getElementById(`${type}Message`).innerHTML = '';
+                document.getElementById(`${type}Result`).classList.remove('show');
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || '업로드 실패');
+                }
+
+                const data = await response.json();
+
+                if (type === 'text') {
+                    displayTextResult(data);
+                    showMessage(`text`, '✅ 오디오 생성 완료!', 'success');
+                } else if (type === 'webtoon') {
+                    displayWebtoonResult(data);
+                    showMessage(`webtoon`, '✅ 웹툰 숏츠 생성 완료!', 'success');
+                } else {
+                    displayImageResult(data);
+                    showMessage(`image`, '⏳ 비디오 생성이 시작되었습니다', 'warning');
+                }
+
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage(type, `❌ 오류: ${error.message}`, 'error');
+            } finally {
+                document.getElementById(`${type}Loading`).style.display = 'none';
+            }
+        }
+
+        function displayTextResult(data) {
+            document.getElementById('textStatus').textContent = data.status;
+            document.getElementById('textDuration').textContent =
+                data.duration ? `${data.duration.toFixed(2)}초` : 'N/A';
+            document.getElementById('textFilename').textContent =
+                data.audio_file ? data.audio_file.split('/').pop() : 'N/A';
+            
+            // 요약 정보 표시
+            if (data.original_length !== undefined) {
+                document.getElementById('textOriginalLength').textContent = `${data.original_length.toLocaleString()}자`;
+                document.getElementById('textOriginalLengthItem').style.display = 'block';
+            }
+            
+            if (data.summarized_length !== undefined) {
+                document.getElementById('textSummarizedLength').textContent = `${data.summarized_length.toLocaleString()}자`;
+                document.getElementById('textSummarizedLengthItem').style.display = 'block';
+            }
+            
+            if (data.summary) {
+                document.getElementById('textSummary').textContent = data.summary;
+                document.getElementById('textSummaryItem').style.display = 'block';
+            }
+
+            if (data.audio_file) {
+                // HTTP URL로 변환
+                const audioUrl = `http://localhost:4040/download-audio?path=${encodeURIComponent(data.audio_file)}`;
+                const audioHtml = `
+                    <audio controls style="width: 100%; margin-top: 15px;">
+                        <source src="${audioUrl}" type="audio/wav">
+                        브라우저가 오디오를 지원하지 않습니다.
+                    </audio>
+                `;
+                document.getElementById('audioPlayer').innerHTML = audioHtml;
+
+                document.getElementById('downloadBtn').href = audioUrl;
+            }
+
+            document.getElementById('textResult').classList.add('show');
+        }
+
+        function displayImageResult(data) {
+            document.getElementById('videoProcessStatus').textContent = data.status || 'processing';
+            document.getElementById('videoFilename').textContent = data.filename || 'video';
+
+            // 비디오 파일 경로가 task_id에 포함된 경우 (파일 경로)
+            const videoPath = data.task_id;
+            const videoPlayerElem = document.getElementById('videoPlayer');
+
+            if (videoPath && videoPath.includes('.mp4') && videoPlayerElem) {
+                // 생성된 비디오 파일을 표시
+                const videoHtml = `
+                    <video controls style="width: 100%; margin-top: 15px; border-radius: 10px;">
+                        <source src="http://localhost:4040/download-video?path=${encodeURIComponent(videoPath)}" type="video/mp4">
+                        브라우저가 비디오를 지원하지 않습니다.
+                    </video>
+                    <a href="http://localhost:4040/download-video?path=${encodeURIComponent(videoPath)}"
+                       style="display: block; margin-top: 10px; padding: 10px; background: #667eea; color: white; text-align: center; border-radius: 5px; text-decoration: none;">
+                        📥 비디오 다운로드
+                    </a>
+                `;
+                videoPlayerElem.innerHTML = videoHtml;
+            }
+
+            const imageResultElem = document.getElementById('imageResult');
+            if (imageResultElem) {
+                imageResultElem.classList.add('show');
+            }
+        }
+
+        function showFileInfo(type, file) {
+            const info = document.getElementById(`${type}FileInfo`);
+            const size = (file.size / 1024 / 1024).toFixed(2);
+            info.innerHTML = `📌 선택된 파일: <strong>${file.name}</strong> (${size}MB)`;
+            info.style.display = 'block';
+        }
+
+        function showMessage(type, message, messageType) {
+            const container = document.getElementById(`${type}Message`);
+            const className = messageType === 'error' ? 'error' : messageType === 'success' ? 'success' : 'warning';
+            container.innerHTML = `<div class="message show ${className}">${message}</div>`;
+        }
+
+        // 다중 파일 드래그 & 드롭 설정
+        function setupDragAndDropMultiple(areaId, inputId) {
+            const area = document.getElementById(areaId);
+            const input = document.getElementById(inputId);
+
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                area.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                area.addEventListener(eventName, () => {
+                    area.classList.add('dragover');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                area.addEventListener(eventName, () => {
+                    area.classList.remove('dragover');
+                });
+            });
+
+            area.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                input.files = files;
+                handleWebtoonFilesSelect();
+            });
+        }
+
+        // 웹툰 파일 선택 처리
+        async function handleWebtoonFilesSelect() {
+            const files = document.getElementById('webtoonFiles').files;
+            if (!files || files.length === 0) return;
+
+            // 파일 개수 제한 없음 - 모두 수락하되 최대 20개로 최적화됨
+            if (files.length < 2) {
+                showMessage('webtoon', '최소 2개 이상의 이미지를 선택하세요', 'error');
+                return;
+            }
+
+            showWebtoonThumbnails(files);
+            showWebtoonFileInfo(files);
+
+            const formData = new FormData();
+            for (let file of files) {
+                formData.append('files', file);
+            }
+
+            await uploadFile(formData, 'http://localhost:4040/generate-webtoon-shorts', 'webtoon');
+        }
+
+        // 웹툰 썸네일 표시
+        function showWebtoonThumbnails(files) {
+            const container = document.getElementById('thumbnailsContainer');
+            const thumbnailsSection = document.getElementById('webtoonThumbnails');
+            container.innerHTML = '';
+
+            for (let file of files) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.style.width = '100%';
+                    img.style.height = 'auto';
+                    img.style.borderRadius = '8px';
+                    img.style.border = '2px solid #667eea';
+
+                    const wrapper = document.createElement('div');
+                    wrapper.appendChild(img);
+                    container.appendChild(wrapper);
+                };
+                reader.readAsDataURL(file);
+            }
+
+            thumbnailsSection.style.display = 'block';
+        }
+
+        // 웹툰 파일 정보 표시
+        function showWebtoonFileInfo(files) {
+            const info = document.getElementById('webtoonFileInfo');
+            let totalSize = 0;
+            for (let file of files) {
+                totalSize += file.size;
+            }
+            const size = (totalSize / 1024 / 1024).toFixed(2);
+            info.innerHTML = `📌 선택된 파일: <strong>${files.length}개</strong> (총 ${size}MB)`;
+            info.style.display = 'block';
+        }
+
+        // 웹툰 결과 표시
+        function displayWebtoonResult(response) {
+            document.getElementById('webtoonLoading').style.display = 'none';
+            document.getElementById('webtoonStatus').textContent = response.message;
+            document.getElementById('webtoonImageCount').textContent = `${response.image_count}개`;
+            document.getElementById('webtoonStory').textContent = response.story;
+
+            // 대사 표시
+            const dialoguesHtml = response.dialogues.map((d, i) =>
+                `<div style="margin: 5px 0;"><strong>장면 ${i+1}:</strong> ${d}</div>`
+            ).join('');
+            document.getElementById('webtoonDialogues').innerHTML = dialoguesHtml;
+
+            // 비디오 플레이어
+            const webtoonVideoPlayerElem = document.getElementById('webtoonVideoPlayer');
+            if (webtoonVideoPlayerElem && response.video_path) {
+                const videoHtml = `
+                    <video width="100%" height="auto" controls style="border-radius: 10px; margin: 15px 0; max-height: 500px;">
+                        <source src="http://localhost:4040/download-video?path=${encodeURIComponent(response.video_path)}" type="video/mp4">
+                        브라우저에서 비디오를 지원하지 않습니다.
+                    </video>
+                    <a href="http://localhost:4040/download-video?path=${encodeURIComponent(response.video_path)}" download class="download-btn" style="display: inline-block; margin-top: 10px;">
+                        📥 비디오 다운로드
+                    </a>
+                `;
+                webtoonVideoPlayerElem.innerHTML = videoHtml;
+            }
+
+            const webtoonResultElem = document.getElementById('webtoonResult');
+            if (webtoonResultElem) {
+                webtoonResultElem.classList.add('show');
+            }
+        }
+
+        // 주기적으로 서버 상태 확인
+        setInterval(checkServerStatus, 30000);
+    </script>
+</body>
+</html>

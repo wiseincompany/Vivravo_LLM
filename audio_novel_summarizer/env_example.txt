@@ -1,0 +1,21 @@
+# HuggingFace API Configuration (Optional - for private models)
+# HUGGINGFACE_API_TOKEN=your_huggingface_token_here
+
+# Model Configuration (Optional - defaults will be used if not set)
+# STT_MODEL=openai/whisper-large-v3
+# LLM_MODEL=gogamza/kobart-base-v2
+# TTS_MODEL=tts_models/multilingual/multi-dataset/xtts_v2
+
+# OpenAI API Configuration (Optional - not used by default)
+# OPENAI_API_KEY=your_openai_api_key_here
+
+# Device Configuration
+# DEVICE=cuda  # or cpu
+# CUDA_VISIBLE_DEVICES=0  # GPU device ID
+
+# Output Configuration
+# OUTPUT_DIR=./outputs
+# TEMP_DIR=./temp
+
+# Logging
+# LOG_LEVEL=INFO

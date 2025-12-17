@@ -1,0 +1,71 @@
+========================================
+오디오 소설 음성 유지 요약 시스템
+사용 방법
+========================================
+
+【 1단계: 설치 】
+
+방법 1: 자동 설치 스크립트 사용
+  ./setup.sh
+
+방법 2: 수동 설치
+  cd audio_novel_summarizer
+  python3 -m venv venv
+  source venv/bin/activate
+  pip install -r requirements.txt
+
+
+【 2단계: 환경 변수 설정 】
+
+.env 파일 생성:
+  echo "OPENAI_API_KEY=your_api_key_here" > .env
+  echo "DEVICE=cuda" >> .env
+
+또는 직접 편집:
+  nano .env
+
+
+【 3단계: 실행 】
+
+기본 사용:
+  python main.py input_audio.wav
+
+옵션:
+  -o, --output    : 출력 파일 경로 지정
+  -l, --language  : 언어 지정 (ko, en, ja, zh-cn 등)
+
+예시:
+  python main.py audio.wav
+  python main.py audio.wav -o summary.wav
+  python main.py audio.wav -l ko
+
+
+【 출력 파일 】
+
+처리 완료 후 생성되는 파일:
+  - {input}_summary.wav      : 요약된 오디오 (원본 목소리로 생성)
+  - {input}_transcript.txt    : 원본 오디오의 전사본
+  - {input}_summary.txt      : 요약된 텍스트
+
+
+【 지원 언어 】
+
+한국어(ko), 영어(en), 일본어(ja), 중국어(zh-cn), 
+스페인어(es), 프랑스어(fr), 독일어(de), 이탈리아어(it),
+포르투갈어(pt), 폴란드어(pl), 터키어(tr), 러시아어(ru),
+네덜란드어(nl), 체코어(cs), 아랍어(ar), 헝가리어(hu)
+
+
+【 문제 해결 】
+
+CUDA 메모리 부족:
+  export DEVICE=cpu
+  python main.py input.wav
+
+OpenAI API 오류:
+  - .env 파일에 올바른 API 키가 있는지 확인
+  - API 키 사용량 한도 확인
+
+모델 다운로드:
+  - 첫 실행 시 자동으로 다운로드됩니다
+  - 인터넷 연결이 필요합니다
