@@ -79,6 +79,7 @@ models/
 # HuggingFace Cache
 .cache/
 .huggingface/
+.hf_cache/
 transformers_cache/
 
 # Jupyter Notebook
